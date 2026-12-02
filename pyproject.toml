@@ -81,7 +81,8 @@ line-length = 100
 select = ["E", "F", "W", "I", "UP", "S", "B", "RUF"]
 ignore = []
 allowed-confusables = ["’"]
+preview = true
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "RUF012"]
-"**/__init__.py" = ["F401"]
+"tests/*" = ["assert", "mutable-class-default"]
+"**/__init__.py" = ["unused-import"]

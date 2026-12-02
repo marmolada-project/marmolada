@@ -1,6 +1,7 @@
 from contextlib import nullcontext
 from pathlib import Path
 from socket import getfqdn
+from typing import Any
 from unittest import mock
 from uuid import UUID
 
@@ -12,15 +13,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from marmolada.api import base
 from marmolada.api.artifacts import process_artifact
-from marmolada.database import Base
 from marmolada.database.model import Artifact
+
+from ..conftest import TestDataObjs
 
 
 @pytest.mark.usefixtures("db_test_data")
 class TestArtifacts:
     @pytest.mark.parametrize("for_import", (False, True), ids=("all", "for-import"))
     async def test_get_all(
-        self, for_import: bool, client: AsyncClient, db_test_data_objs: dict[str, list[Base]]
+        self, for_import: bool, client: AsyncClient, db_test_data_objs: TestDataObjs
     ):
         if for_import:
             import_uuid = db_test_data_objs["imports"][0].uuid
@@ -35,7 +37,7 @@ class TestArtifacts:
         for artifact in db_test_data_objs["artifacts"]:
             assert any(o["uuid"] == str(artifact.uuid) for o in result["items"])
 
-    async def test_get_one(self, client: AsyncClient, db_test_data_objs: dict[str, list[Base]]):
+    async def test_get_one(self, client: AsyncClient, db_test_data_objs: TestDataObjs):
         artifact = db_test_data_objs["artifacts"][0]
         resp = await client.get(f"{base.API_PREFIX}/artifacts/{artifact.uuid}")
         assert resp.status_code == status.HTTP_200_OK
@@ -58,7 +60,7 @@ class TestArtifacts:
     async def test_post(
         self,
         testcase: str,
-        db_test_data_objs: dict[str, list[Base]],
+        db_test_data_objs: TestDataObjs,
         tmp_path: Path,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -82,6 +84,7 @@ class TestArtifacts:
         with src_file.open("w") as fp:
             print("Hello!", file=fp)
 
+        kwargs: dict[str, Any]
         if from_upload:
             endpoint = f"imports/{import_uuid}/artifacts"
             kwargs = {
@@ -112,6 +115,7 @@ class TestArtifacts:
             mock.patch.object(process_artifact, "kiq") as process_artifact_kiq,
         ):
             if hardlink_failing:
+                assert hardlink_to
                 hardlink_to.side_effect = OSError("BOO")
             resp = await client.post(f"{base.API_PREFIX}/{endpoint}", **kwargs)
 

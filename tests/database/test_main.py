@@ -1,4 +1,5 @@
 from contextlib import nullcontext
+from typing import cast
 from unittest import mock
 
 import pytest
@@ -12,7 +13,7 @@ from marmolada.database import main
 @mock.patch("marmolada.database.main.get_engine")
 def test_init_model(get_engine, session_maker, with_engine):
     if with_engine:
-        engine = object()
+        engine = cast(AsyncEngine, object())
         main.init_model(engine=engine)
     else:
         get_engine.return_value = engine = object()

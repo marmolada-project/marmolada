@@ -1,11 +1,11 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import session_maker
 
 
-async def req_db_session() -> AsyncIterator[AsyncSession]:
+async def req_db_session() -> AsyncGenerator[AsyncSession]:
     db_session = session_maker()
     try:
         yield db_session

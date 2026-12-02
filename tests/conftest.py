@@ -1,12 +1,13 @@
 import os
-from collections.abc import Iterator
+from collections.abc import AsyncGenerator, Generator
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import TypedDict
 from unittest import mock
 
 import psycopg
 import pytest
-import pytest_postgresql
+import pytest_postgresql.factories
 import yaml
 from click.testing import CliRunner
 from sqlalchemy.engine.url import URL
@@ -29,7 +30,7 @@ def pytest_configure(config):
 @pytest.fixture
 def marmolada_config_files(
     request: pytest.FixtureRequest, tmp_path: Path
-) -> Iterator[list[Path | str]]:
+) -> Generator[list[Path | str]]:
     """Fixture to create testing configuration files.
 
     This is useful mainly to the marmolada_config fixture which is applied
@@ -47,7 +48,7 @@ def marmolada_config_files(
             # from TEST_CONFIG
             ...
     """
-    configs = []
+    configs: list[tuple] = []
 
     EXAMPLE_CONFIG_SENTINEL = object()
 
@@ -74,7 +75,7 @@ def marmolada_config_files(
                     configs.append((objtype, content))
 
     # Create configuration files and environment.
-    config_file_paths = []  # their Path or str counterparts
+    config_file_paths: list[Path | str] = []  # their Path or str counterparts
     with mock.patch.dict(os.environ):
         for objtype, content in configs:
             if content is EXAMPLE_CONFIG_SENTINEL:
@@ -147,7 +148,7 @@ def cli_runner():
 # Like postgresql_proc, but scoped for test functions. This makes testing slower but ensures that
 # tests don't affect each other, especially if conducted in parallel.
 postgresql_function_proc = pytest.fixture(scope="function")(
-    pytest_postgresql.factories.postgresql_proc().__wrapped__
+    pytest_postgresql.factories.postgresql_proc().__wrapped__  # type: ignore[ty:missing-attribute]
 )
 
 
@@ -208,7 +209,7 @@ def db_model_initialized(db_engine, db_schema):
 
 
 @pytest.fixture
-async def db_session(db_model_initialized) -> Iterator[AsyncSession]:
+async def db_session(db_model_initialized) -> AsyncGenerator[AsyncSession]:
     """Fixture setting up an asynchronous DB session."""
     db_session = session_maker()
     try:
@@ -235,8 +236,14 @@ async def db_obj(request, db_session: AsyncSession):
         await db_session.rollback()
 
 
+class TestDataObjs(TypedDict):
+    imports: list[Import]
+    artifacts: list[Artifact]
+    tags: list[Tag]
+
+
 @pytest.fixture
-async def db_test_data_objs() -> dict[str, list[Base]]:
+def db_test_data_objs() -> TestDataObjs:
     import_ = Import(complete=True)
     artifact = Artifact(import_=import_, file_name="foo.jpg")
     tags = [
@@ -249,10 +256,14 @@ async def db_test_data_objs() -> dict[str, list[Base]]:
 
 
 @pytest.fixture
-async def db_test_data(db_session: AsyncSession, db_test_data_objs: list[Base]) -> None:
+async def db_test_data(db_session: AsyncSession, db_test_data_objs: TestDataObjs) -> None:
     """A fixture to fill the DB with test data.
 
     Use this in asynchronous tests.
     """
     async with db_session.begin():
-        db_session.add_all(obj for collection in db_test_data_objs.values() for obj in collection)
+        db_session.add_all(
+            obj
+            for collection in db_test_data_objs.values()
+            for obj in collection  # type: ignore[ty:not-iterable]
+        )

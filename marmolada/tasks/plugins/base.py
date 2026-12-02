@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 
 class TaskPluginManager:
-    scoped_plugins: dict[str, list[ModuleType]] | None
+    scoped_plugins: dict[str, dict[str, ModuleType]] | None
 
     def __init__(self) -> None:
         self.scoped_plugins = None

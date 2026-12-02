@@ -1,10 +1,20 @@
 import uuid
-from typing import Annotated
+from contextlib import nullcontext
+from dataclasses import dataclass
+from typing import Annotated, get_args, get_origin
+from unittest.mock import Mock
 
 import pytest
-from pydantic import TypeAdapter, ValidationError, WrapValidator
+from pydantic import (
+    BeforeValidator,
+    PlainSerializer,
+    TypeAdapter,
+    ValidationError,
+    WrapValidator,
+)
 
 from marmolada.api import base, schemas
+from marmolada.api.schemas import ResourceReference, UrlWithPath
 
 
 def test_hyphenize():
@@ -24,10 +34,6 @@ class ModelToTest(schemas.BaseModel):
 class UUIDModelToTest(schemas.UUIDBaseModel):
     endpoint = "endpoint"
     a_thing: int
-
-
-class Reference(UUIDModelToTest, schemas.ResourceReference):
-    pass
 
 
 class TestBaseModel:
@@ -55,11 +61,65 @@ class TestUUIDBaseModel:
         assert o.model_dump()["self"] == f"{base.API_PREFIX}/{o.endpoint}/{o.uuid}"
 
 
+@pytest.mark.parametrize(
+    "endpoint", ("endpoint", "/endpoint/"), ids=("without-slashes", "with-slashes")
+)
 class TestResourceReference:
-    def test_serialize(self):
-        x = Thing(a_thing=15)
-        o = Reference.model_validate(x)
-        assert o.model_dump() == f"{base.API_PREFIX}/{o.endpoint}/{o.uuid}"
+    def test_validator_serializer(self, endpoint: str) -> None:
+        @dataclass
+        class Resource:
+            uuid: uuid.UUID
+
+        ref_type = ResourceReference[endpoint]
+
+        uuidval = uuid.uuid4()
+        resource = Resource(uuid=uuidval)
+        expected_parsed = f"{base.API_PREFIX}/{endpoint.strip('/')}/{uuidval}"
+
+        assert get_origin(ref_type) is Annotated
+        validator: BeforeValidator
+        serializer: PlainSerializer
+        _, validator, serializer = get_args(ref_type)
+
+        assert validator.func(resource) == uuidval
+        assert serializer.func(uuidval) == expected_parsed
+
+
+class TestUrlWithPath:
+    @pytest.mark.parametrize(
+        "testcase",
+        ("success", "no-path", "empty-path", "no-path-without-field", "empty-path-without-field"),
+    )
+    def test_validator(self, testcase):
+        succeeds = "success" in testcase
+        expectation = nullcontext()
+
+        url = Mock()
+        if "no-path" in testcase:
+            url.path = None
+        elif "empty-path" in testcase:
+            url.path = "/"
+        else:
+            url.path = "/path"
+
+        vinfo = Mock(field_name="field")
+        if "without-field" in testcase:
+            vinfo.field_name = None
+
+        if not succeeds:
+            if "without-field" in testcase:
+                match = "Unnamed URL field must include path component"
+            else:
+                match = "URL field `field` must include path component"
+            expectation = pytest.raises(ValueError, match=match)
+
+        _, validator = get_args(UrlWithPath)
+
+        with expectation:
+            validated_url = validator.func(url, vinfo)
+
+        if succeeds:
+            assert validated_url is url
 
 
 def test_strip_endpoint():

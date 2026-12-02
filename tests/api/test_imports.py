@@ -8,20 +8,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from marmolada.api import base
 from marmolada.api.imports import process_import
-from marmolada.database import Base
 from marmolada.database.model import Import
+
+from ..conftest import TestDataObjs
 
 
 @pytest.mark.usefixtures("db_test_data")
 class TestImports:
-    async def test_get_all(self, client: AsyncClient, db_test_data_objs: dict[str, list[Base]]):
+    async def test_get_all(self, client: AsyncClient, db_test_data_objs: TestDataObjs):
         resp = await client.get(f"{base.API_PREFIX}/imports")
         assert resp.status_code == status.HTTP_200_OK
         result = resp.json()
         for import_ in db_test_data_objs["imports"]:
             assert any(o["uuid"] == str(import_.uuid) for o in result["items"])
 
-    async def test_get_one(self, client: AsyncClient, db_test_data_objs: dict[str, list[Base]]):
+    async def test_get_one(self, client: AsyncClient, db_test_data_objs: TestDataObjs):
         import_ = db_test_data_objs["imports"][0]
         resp = await client.get(f"{base.API_PREFIX}/imports/{import_.uuid}")
         assert resp.status_code == status.HTTP_200_OK
@@ -56,7 +57,7 @@ class TestImports:
         self,
         testcase: str,
         client: AsyncClient,
-        db_test_data_objs: dict[str, list[Base]],
+        db_test_data_objs: TestDataObjs,
         db_session: AsyncSession,
     ):
         import_ = db_test_data_objs["imports"][0]

@@ -6,7 +6,7 @@ from sqlalchemy.orm import selectinload
 
 
 class ModelTestBase:
-    cls: type = None
+    cls: type
     attrs: dict[str, Any] = {}
     no_validate_attrs: Collection[str] = ()
 

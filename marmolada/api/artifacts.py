@@ -96,6 +96,7 @@ async def post_artifact_for_import_from_local_file(
     data: schemas.ArtifactPostLocal,
     db_session: Annotated[AsyncSession, Depends(req_db_session)],
 ) -> Artifact:
+    assert data.source_uri.path is not None  # ruff: ignore[assert]
     if (
         data.source_uri.scheme != "file"
         or data.source_uri.host != getfqdn()

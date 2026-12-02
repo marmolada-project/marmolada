@@ -1,11 +1,11 @@
 import re
 
-from sqlalchemy import CheckConstraint, String, UniqueConstraint, select
+from sqlalchemy import CheckConstraint, ColumnElement, String, UniqueConstraint, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import SQLColumnExpression, case
+from sqlalchemy.sql import case
 
 from .. import Base
 from ..mixins import BigIntPrimaryKey, Creatable, Updatable, UuidAltKey
@@ -40,7 +40,7 @@ class Language(Base, BigIntPrimaryKey, UuidAltKey, Creatable, Updatable):
         return self._lang
 
     @hybrid_property
-    def territory(self) -> str:
+    def territory(self) -> str | None:
         return self._territory
 
     @hybrid_property
@@ -66,9 +66,10 @@ class Language(Base, BigIntPrimaryKey, UuidAltKey, Creatable, Updatable):
 
         self._lang, self._territory = lang, territory
 
-    @iso_code.expression
-    def iso_code(cls) -> SQLColumnExpression:
+    @iso_code.inplace.expression
+    @classmethod
+    def _iso_code_expression(cls) -> ColumnElement[str]:
         return case(
-            (cls.territory != None, cls.lang + "_" + cls.territory),  # noqa: E711
+            (cls.territory != None, cls.lang + "_" + cls.territory),  # ruff: ignore[none-comparison]
             else_=cls.lang,
         )

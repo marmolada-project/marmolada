@@ -1,4 +1,4 @@
-from pathlib import Path
+from pathlib import Path, PurePath
 from unittest import mock
 
 import pytest
@@ -52,7 +52,10 @@ class TestArtifact(ModelTestBase):
         return {"import_": Import()}
 
     async def test_artifacts_root(self, db_session):
-        Artifact.artifacts_root = None
+        try:
+            del Artifact.artifacts_root
+        except AttributeError:
+            pass
         obj = Artifact()
         assert str(obj.artifacts_root) == config["artifacts"]["root"]
 
@@ -90,7 +93,7 @@ class TestArtifact(ModelTestBase):
             db_obj.data = b"Foo"
 
         async with db_session.begin_nested():
-            db_obj.path = "new/path"
+            db_obj.path = PurePath("new/path")
             assert prev_path.exists()
             assert db_obj.full_path.exists()
             assert db_obj.data == b"Foo"
@@ -128,11 +131,11 @@ class TestArtifact(ModelTestBase):
             with pytest.raises(OSError):
                 db_obj.data = b"Foo"
             with pytest.raises(IOError):
-                db_obj.data  # noqa: B018
+                db_obj.data  # ruff: ignore[useless-expression]
             artifacts_root.chmod(artifacts_root_mode)
         elif testcase == "file-doesnt-exist":
             with pytest.raises(FileNotFoundError):
-                db_obj.data  # noqa: B018
+                db_obj.data  # ruff: ignore[useless-expression]
         else:  # testcase in ("normal", "dir-doesnt-exist", "delete", "rewrite-fails", "rollback")
             db_obj.data = b"Foo"
             assert db_obj.data == b"Foo"
@@ -141,7 +144,7 @@ class TestArtifact(ModelTestBase):
         if testcase == "delete":
             del db_obj.data
             with pytest.raises(FileNotFoundError):
-                db_obj.data  # noqa: B018
+                db_obj.data  # ruff: ignore[useless-expression]
             await db_session.commit()
             assert not db_obj.full_path.exists()
         elif testcase == "rewrite-fails":

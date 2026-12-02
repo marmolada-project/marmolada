@@ -8,7 +8,7 @@ from sqlalchemy import create_engine, inspect
 from ..core.configuration import config
 
 # Import the DB model here so its classes are considered by metadata.create_all() below.
-from . import model  # noqa: F401
+from . import model  # ruff: ignore[unused-import]
 from .main import metadata
 
 HERE = Path(__file__).parent

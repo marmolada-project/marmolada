@@ -1,8 +1,10 @@
+from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from functools import partial
 from importlib import metadata
 from inspect import isawaitable, iscoroutinefunction
 from types import ModuleType
+from typing import cast
 from unittest import mock
 from uuid import uuid4
 
@@ -17,7 +19,7 @@ class IllegalPlugin:
         self.name = name
 
 
-async def process_raises_exception(uuid):
+async def process_raises_exception(uuid):  # ruff: ignore[unused-async]
     raise RuntimeError("Ah-ah, ah!")
 
 
@@ -26,12 +28,13 @@ TEST_PLUGIN_SPECS = [
     {"scope": "artifact", "name": "test1"},
     {"scope": "artifact", "name": "test2", "dependencies": ["test1", "test3"]},
     {"scope": "artifact", "name": "test3", "dependencies": ["test1"]},
-    {"scope": "artifact", "name": "test4", "dependencies": ["test1"], "process": "sync"},
     {"scope": "import", "name": "test1"},
     {"scope": "import", "name": "test2", "dependencies": "test1"},
-    # raising exception, depending in it
+    # raising exception, depending on it
     {"scope": "artifact", "name": "test4", "process": process_raises_exception},
     {"scope": "artifact", "name": "test5", "dependencies": "test4"},
+    # non-coroutine function
+    {"scope": "artifact", "name": "test6", "dependencies": ["test1"], "process": "sync"},
     # illegal plugin type
     {"scope": "artifact", "name": "illegaltype", "type": IllegalPlugin},
     # missing scope
@@ -63,14 +66,15 @@ TEST_PLUGIN_SPECS = [
 def plugin_objs():
     objs = []
 
-    async def async_process_impl(scope, name, uuid, *, db_session):
+    async def async_process_impl(scope, name, uuid, *, db_session):  # ruff: ignore[unused-async]
         print(f"Async {scope}/{name}.process({uuid})")
 
     def sync_process_impl(scope, name, uuid, *, db_session):
         print(f"Sync {scope}/{name}.process({uuid})")
 
     for spec in TEST_PLUGIN_SPECS:
-        obj = spec.get("type", ModuleType)(name=spec.get("name", ""))
+        obj_type = cast(Callable, spec.get("type", ModuleType))
+        obj = obj_type(name=spec.get("name", ""))
 
         for item in ("name", "scope", "dependencies"):
             if item in spec:
