@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import AsyncGenerator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -7,7 +7,7 @@ from marmolada.api.main import app
 
 
 @pytest.fixture
-async def client() -> Iterator[AsyncClient]:
+async def client() -> AsyncGenerator[AsyncClient]:
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://marmolada.example.net"
     ) as client:

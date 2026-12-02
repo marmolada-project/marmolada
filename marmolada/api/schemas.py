@@ -1,16 +1,20 @@
-from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Protocol
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     AnyUrl,
+    BeforeValidator,
     ConfigDict,
     Field,
+    PlainSerializer,
     ValidationError,
+    ValidationInfo,
     WrapValidator,
     field_serializer,
-    model_serializer,
 )
 from pydantic import BaseModel as PydanticBaseModel
+from pydantic_core import Url
 from pydantic_core.core_schema import NoInfoWrapValidatorFunction, ValidatorFunctionWrapHandler
 
 from .base import API_PREFIX
@@ -39,52 +43,53 @@ class UUIDBaseModel(BaseModel):
         return f"{API_PREFIX}/{self.endpoint}/{self.uuid}"
 
 
-class ResourceReference(UUIDBaseModel):
-    """Reference another resource in the API.
-
-    This serializes the uuid field to a REST URL.
-
-    See:
-    https://docs.pydantic.dev/2.6/concepts/serialization/#overriding-the-return-type-when-dumping-a-model
-    """
-
-    endpoint: ClassVar[str]
-
-    @model_serializer
-    def serialize_reference(self) -> str:
-        return f"{API_PREFIX}/{self.endpoint}/{self.uuid}"
-
-    if TYPE_CHECKING:
-        # Ensure type checkers see the correct return type
-        def model_dump(
-            self,
-            *,
-            mode: Literal["json", "python"] | str = "python",
-            include: Any = None,
-            exclude: Any = None,
-            by_alias: bool = False,
-            exclude_unset: bool = False,
-            exclude_defaults: bool = False,
-            exclude_none: bool = False,
-            round_trip: bool = False,
-            warnings: bool = True,
-        ) -> str: ...
-
-
 # References
 
 
-class ArtifactReference(ResourceReference):
-    endpoint = "artifacts"
+class Resource(Protocol):
+    uuid: UUID
 
 
-class ImportReference(ResourceReference):
-    endpoint = "imports"
+class ResourceReference:
+    """Type factory for Pydantic fields which reference another resource in the API."""
+
+    def __class_getitem__(cls, endpoint: str) -> Any:
+        clean_endpoint = f"/{endpoint.strip('/')}"
+        api_endpoint_prefix = API_PREFIX + clean_endpoint
+
+        def validate(r: Resource) -> UUID:
+            assert isinstance(r.uuid, UUID)  # ruff: ignore[assert]
+            return r.uuid
+
+        def serialize_to_path(u: UUID) -> str:
+            return f"{api_endpoint_prefix}/{u}"
+
+        return Annotated[
+            UUID | None,
+            BeforeValidator(validate),
+            PlainSerializer(serialize_to_path),
+        ]
 
 
-class TagReference(ResourceReference):
-    endpoint = "tags"
+ArtifactReference = ResourceReference["artifacts"]
+ImportReference = ResourceReference["imports"]
+TagReference = ResourceReference["tags"]
 
+
+# URLs to local files
+
+
+def _validate_has_path(url: Url, vinfo: ValidationInfo[Url]) -> Url:
+    if not url.path or not url.path.strip("/"):
+        raise ValueError(
+            f"URL field `{vinfo.field_name}` must include path component"
+            if vinfo.field_name
+            else "Unnamed URL field must include path component"
+        )
+    return url
+
+
+UrlWithPath = Annotated[AnyUrl, AfterValidator(_validate_has_path)]
 
 # UUID fields coping with endpoint paths
 
@@ -129,13 +134,16 @@ class ImportResult(UUIDBaseModel):
 # Artifacts
 
 
-class ArtifactPost(BaseModel):
+class ArtifactPostBase(BaseModel):
     content_type: str | None = None
-    source_uri: Annotated[AnyUrl | None, Field(alias="source-uri")] = None
 
 
-class ArtifactPostLocal(ArtifactPost):
-    source_uri: Annotated[AnyUrl, Field(alias="source-uri")]
+class ArtifactPost(ArtifactPostBase):
+    source_uri: Annotated[UrlWithPath | None, Field(alias="source-uri")] = None
+
+
+class ArtifactPostLocal(ArtifactPostBase):
+    source_uri: Annotated[UrlWithPath, Field(alias="source-uri")]
 
 
 class ArtifactResult(ArtifactPost, UUIDBaseModel):

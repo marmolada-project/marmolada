@@ -5,20 +5,21 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from marmolada.api import base
-from marmolada.database import Base
 from marmolada.database.model import Tag, TagLabel
+
+from ..conftest import TestDataObjs
 
 
 @pytest.mark.usefixtures("db_test_data")
 class TestTags:
-    async def test_get_all(self, client: AsyncClient, db_test_data_objs: dict[str, list[Base]]):
+    async def test_get_all(self, client: AsyncClient, db_test_data_objs: TestDataObjs):
         resp = await client.get(f"{base.API_PREFIX}/tags")
         assert resp.status_code == status.HTTP_200_OK
         result = resp.json()
         for tag in db_test_data_objs["tags"]:
             assert any(o["uuid"] == str(tag.uuid) for o in result["items"])
 
-    async def test_get_one(self, client: AsyncClient, db_test_data_objs: dict[str, list[Base]]):
+    async def test_get_one(self, client: AsyncClient, db_test_data_objs: TestDataObjs):
         tag = db_test_data_objs["tags"][0]
         resp = await client.get(f"{base.API_PREFIX}/tags/{tag.uuid}")
         assert resp.status_code == status.HTTP_200_OK
@@ -37,7 +38,7 @@ class TestTags:
         self,
         with_parents: bool,
         tags_missing: bool,
-        db_test_data_objs: dict[str, list[Base]],
+        db_test_data_objs: TestDataObjs,
         client: AsyncClient,
         db_session: AsyncSession,
     ):
@@ -101,7 +102,7 @@ class TestTags:
         with_labels: bool,
         with_cyclic_error: bool,
         client: AsyncClient,
-        db_test_data_objs: dict[str, list[Base]],
+        db_test_data_objs: TestDataObjs,
         db_session: AsyncSession,
     ):
         parent_tag, tag, child_tag = db_test_data_objs["tags"][:3]
@@ -180,7 +181,7 @@ class TestTags:
     async def test_get_ancestors(
         self,
         client: AsyncClient,
-        db_test_data_objs: dict[str, list[Base]],
+        db_test_data_objs: TestDataObjs,
         db_session: AsyncSession,
     ):
         tags = db_test_data_objs["tags"]
@@ -200,7 +201,7 @@ class TestTags:
     async def test_get_descendants(
         self,
         client: AsyncClient,
-        db_test_data_objs: dict[str, list[Base]],
+        db_test_data_objs: TestDataObjs,
         db_session: AsyncSession,
     ):
         tags = db_test_data_objs["tags"]

@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import taskiq_fastapi
@@ -12,7 +12,7 @@ from .base import API_PREFIX
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     broker = configure_broker()
     if not broker.is_worker_process:  # pragma: no branch
         await broker.startup()
@@ -22,10 +22,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Database
     init_model()
 
-    yield
-
-    if not broker.is_worker_process:  # pragma: no branch
-        await broker.shutdown()
+    try:
+        yield
+    finally:
+        if not broker.is_worker_process:  # pragma: no branch
+            await broker.shutdown()
 
 
 app = FastAPI(lifespan=lifespan)

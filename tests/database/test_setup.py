@@ -40,6 +40,7 @@ def test_setup_db_schema(create_engine, inspect, metadata, alembic, db_empty, ex
         assert alembic_cfg.set_main_option.call_count > 0
         alembic.command.stamp.assert_called_once_with(alembic_cfg, "head")
     else:
+        assert excinfo
         assert excinfo.value.code == 0 if existing_ok else 1
 
         stdout, stderr = capsys.readouterr()

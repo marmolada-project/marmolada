@@ -1,6 +1,9 @@
 from enum import Enum
+from typing import Any
+from typing import cast as typing_cast
 
-from sqlalchemy import BigInteger, ForeignKey, Text, cast
+from sqlalchemy import BigInteger, ForeignKey, Text
+from sqlalchemy import cast as sql_cast
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import SQLColumnExpression, case
@@ -42,7 +45,7 @@ class Metadata:
 
     @value.inplace.setter
     def _value_setter(self, value: JSONValue) -> None:
-        if self._type:
+        if typing_cast(Any, self._type):
             raise ValueError("Value already set")
         match value:
             case dict():
@@ -64,9 +67,9 @@ class Metadata:
     @classmethod
     def _value_expression(cls) -> SQLColumnExpression:
         return case(
-            (cls._type == MetadataType.JSON, cast(cls.json_value, Text)),
-            (cls._type == MetadataType.INT, cast(cls.int_value, Text)),
-            (cls._type == MetadataType.FLOAT, cast(cls.float_value, Text)),
+            (cls._type == MetadataType.JSON, sql_cast(cls.json_value, Text)),
+            (cls._type == MetadataType.INT, sql_cast(cls.int_value, Text)),
+            (cls._type == MetadataType.FLOAT, sql_cast(cls.float_value, Text)),
             (cls._type == MetadataType.STR, cls.str_value),
         )
 
@@ -82,14 +85,14 @@ class Metadata:
                     raise ValueError(f"{self}.float_value unset")  # pragma: no cover
                 return self.float_value
             case _:
-                if self._type:
+                if typing_cast(Any, self._type):
                     raise TypeError(f"Value isn’t numeric: {self.value}")
                 else:
                     raise TypeError("_type unset")
 
     @numeric_value.inplace.setter
     def _numeric_value_setter(self, value: int | float) -> None:
-        if self._type:
+        if typing_cast(Any, self._type):
             raise ValueError("Value already set")
         match value:
             case int():

@@ -48,6 +48,7 @@ class TestTag(ModelTestBase):
         await db_session.execute(delete(Tag))
 
         created_bar_tag = await Tag.by_label_path(db_session, ["foo", "bar"], create=True)
+        assert created_bar_tag
         assert created_bar_tag.labels == {"bar"}
 
         created_bar_parent = next(iter(created_bar_tag.parents))
@@ -65,6 +66,9 @@ class TestTag(ModelTestBase):
         foo = await Tag.by_label_path(db_session, ["foo"], create=True)
         bar = await Tag.by_label_path(db_session, ["foo", "bar"], create=True)
         baz = await Tag.by_label_path(db_session, ["baz"], create=True)
+        assert foo
+        assert bar
+        assert baz
 
         await db_session.flush()
         await baz.add_parents(db_session, bar)
@@ -75,6 +79,9 @@ class TestTag(ModelTestBase):
         foo = await Tag.by_label_path(db_session, ["foo"], create=True)
         bar = await Tag.by_label_path(db_session, ["foo", "bar"], create=True)
         baz = await Tag.by_label_path(db_session, ["baz"], create=True)
+        assert foo
+        assert bar
+        assert baz
 
         await db_session.flush()
         await baz.add_parents(db_session, bar)
@@ -141,10 +148,10 @@ class TestTag(ModelTestBase):
     @pytest.mark.parametrize("label", (" Unstripped whitespace ", "Two  spaces  between  words"))
     async def test_db_constraint_illegal_label(self, label, db_session):
         tag = Tag()
-        label = TagLabel()
+        tag_label = TagLabel()
         # Bypass normalization through property
-        label._label = label
-        (await tag.awaitable_attrs.label_objs).add(label)
+        tag_label._label = label
+        (await tag.awaitable_attrs.label_objs).add(tag_label)
         db_session.add(tag)
 
         with pytest.raises(DBAPIError):

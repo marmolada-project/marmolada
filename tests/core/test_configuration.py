@@ -21,7 +21,7 @@ class TestConfiguration:
 
         config_files = [*marmolada_config_files, tmp_path]
         expanded_config_files = main._expand_normalize_config_files(
-            [objtype(f) for f in config_files]
+            tuple(objtype(f) for f in config_files)
         )
 
         assert expanded_config_files == [*marmolada_config_files, sub_file1, sub_file2]

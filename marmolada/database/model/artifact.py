@@ -108,7 +108,7 @@ class Artifact(Base, BigIntPrimaryKey, UuidAltKey, Creatable, Updatable):
         return pathlib.PurePath(self._path)
 
     @path.inplace.setter
-    def _path_setter(self, value: pathlib.PurePath | str) -> None:
+    def _path_setter(self, value: pathlib.PurePath) -> None:
         if isinstance(value, str):
             value = pathlib.PurePath(value.rstrip("/"))
 

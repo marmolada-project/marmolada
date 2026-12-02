@@ -1,5 +1,7 @@
+from typing import cast
 from unittest import mock
 
+from fastapi import FastAPI
 from httpx import AsyncClient
 
 from marmolada.api import main
@@ -7,7 +9,7 @@ from marmolada.api import main
 
 class TestApp:
     async def test_lifespan_ctx(self):
-        app = object()
+        app = cast(FastAPI, object())
 
         with (
             mock.patch.object(main, "configure_broker") as configure_broker,

@@ -48,10 +48,10 @@ def run_migrations_online():
     and associate a connection with the context.
 
     """
+    alembic_config_dict = alembic_config.get_section(alembic_config.config_ini_section)
+    assert alembic_config_dict  # ruff: ignore[assert]
     connectable = engine_from_config(
-        alembic_config.get_section(alembic_config.config_ini_section),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
+        alembic_config_dict, prefix="sqlalchemy.", poolclass=pool.NullPool
     )
 
     with connectable.connect() as connection:

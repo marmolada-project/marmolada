@@ -62,7 +62,7 @@ class TestUuidAltKey:
         assert thing.uuid.version == 1
 
         with pytest.raises(AttributeError, match=r"Can’t modify Thing.uuid"):
-            thing.uuid = 5
+            thing.uuid = uuid.NIL
 
     async def test_class_attribute(self, db_session):
         async with db_session.begin():

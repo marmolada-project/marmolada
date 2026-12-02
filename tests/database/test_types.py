@@ -7,7 +7,7 @@ from marmolada.database.types import Path, TZDateTime
 
 
 class SQLATypeDecoratorTest:
-    db_type: type = None
+    db_type: type
 
     @staticmethod
     def pytest_generate_tests(metafunc):

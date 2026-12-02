@@ -5,7 +5,7 @@ from uuid import UUID, uuid1
 from sqlalchemy import BigInteger, Identity, Uuid, text
 from sqlalchemy.event import listens_for
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import Mapped, QueryableAttribute, mapped_column
+from sqlalchemy.orm import InstrumentedAttribute, Mapped, mapped_column
 
 from .types.tzdatetime import TZDateTime
 from .util import utcnow
@@ -40,8 +40,9 @@ class UuidAltKey:
             raise AttributeError(f"Can’t modify {type(self).__name__}.uuid")
         self._uuid = value
 
-    @uuid.expression
-    def uuid(cls) -> QueryableAttribute:
+    @uuid.inplace.expression
+    @classmethod
+    def _uuid_expression(cls) -> InstrumentedAttribute[UUID]:
         return cls._uuid
 
 

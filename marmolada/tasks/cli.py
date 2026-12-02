@@ -31,7 +31,7 @@ def tasks():
 
 @tasks.command(context_settings={"ignore_unknown_options": True, "help_option_names": []})
 @click.argument("worker_args", nargs=-1, type=click.UNPROCESSED)
-def serve(worker_args: tuple[str]):
+def serve(worker_args: tuple[str, ...]):
     # Verify argument list
     tripped = False
     for arg in worker_args:

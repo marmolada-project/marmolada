@@ -3,12 +3,13 @@ from collections.abc import Collection, Sequence
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    CTE,
     BigInteger,
     CheckConstraint,
     Column,
     ForeignKey,
     Index,
-    Selectable,
+    Select,
     Table,
     UnicodeText,
     func,
@@ -127,7 +128,7 @@ class Tag(Base, BigIntPrimaryKey, UuidAltKey, Creatable, Updatable):
         for attr_name in ("id", "uuid", "labels"):
             try:
                 attrs[attr_name] = getattr(self, attr_name)
-            except Exception:  # noqa: S110
+            except Exception:  # ruff: ignore[try-except-pass]
                 pass
 
         attr_string = ", ".join(f"{k}={v!r}" for k, v in attrs.items())
@@ -137,7 +138,7 @@ class Tag(Base, BigIntPrimaryKey, UuidAltKey, Creatable, Updatable):
     @classmethod
     async def by_label_path(
         cls, session: AsyncSession, label_path: Sequence[str], create=False
-    ) -> Tag:
+    ) -> Tag | None:
         tag = None
         creating_tags = False
 
@@ -175,7 +176,7 @@ class Tag(Base, BigIntPrimaryKey, UuidAltKey, Creatable, Updatable):
         return tag
 
     @property
-    def ancestors_id_query(self) -> Selectable:
+    def ancestors_id_query(self) -> CTE:
         parents = (
             select(tags_relations.c.parent_id)
             .where(tags_relations.c.child_id == self.id)
@@ -194,11 +195,11 @@ class Tag(Base, BigIntPrimaryKey, UuidAltKey, Creatable, Updatable):
         return ancestors
 
     @property
-    def ancestors_query(self) -> Selectable:
+    def ancestors_query(self) -> Select:
         return select(Tag).filter(Tag.id.in_(select(self.ancestors_id_query)))
 
     @property
-    def descendants_id_query(self) -> Selectable:
+    def descendants_id_query(self) -> CTE:
         children = (
             select(tags_relations.c.child_id)
             .where(tags_relations.c.parent_id == self.id)
@@ -217,7 +218,7 @@ class Tag(Base, BigIntPrimaryKey, UuidAltKey, Creatable, Updatable):
         return descendants
 
     @property
-    def descendants_query(self) -> Selectable:
+    def descendants_query(self) -> Select:
         return select(Tag).filter(Tag.id.in_(select(self.descendants_id_query)))
 
     async def add_parents(self, session: AsyncSession, *new_parents: Tag) -> None:

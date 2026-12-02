@@ -19,12 +19,12 @@ class AlembicMigration:
 
     @cached_property
     def config(self) -> alembic.config.Config:
-        _config = alembic.config.Config()
-        _config.set_main_option("script_location", str(HERE.absolute()).replace("%", "%%"))
-        _config.set_main_option(
+        config_obj = alembic.config.Config()
+        config_obj.set_main_option("script_location", str(HERE.absolute()).replace("%", "%%"))
+        config_obj.set_main_option(
             "sqlalchemy.url", config["database"]["sqlalchemy"]["url"].replace("%", "%%")
         )
-        return _config
+        return config_obj
 
     def create(self, comment: str, autogenerate: bool) -> None:
         alembic.command.revision(config=self.config, message=comment, autogenerate=autogenerate)
@@ -40,9 +40,9 @@ class AlembicMigration:
 
         current_revs = set()
 
-        def _get_rev_current(rev, context):
+        def _get_rev_current(revs, context):
             current_revs.update(
-                _rev.cmd_format(verbose=False) for _rev in script.get_all_current(rev)
+                rev.cmd_format(verbose=False) for rev in script.get_all_current(revs)
             )
             return []
 
