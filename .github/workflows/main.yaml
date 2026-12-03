@@ -19,10 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install base Python dependencies
-        run: |
-          python3 -m pip install --upgrade tox
-
       - name: Execute tox
         run: |
           tox -e lint,format
