@@ -34,6 +34,7 @@ dev = [
     "pytest-xdist<4.0.0,>=3.5.0",
     "pillow<13.0.1,>=10.4.0",
     "ty<2,>=0.0.107",
+    "marmolada[all]"
 ]
 
 [project.optional-dependencies]
@@ -55,6 +56,7 @@ tasks = [
     "pyxdg<0.29.0,>=0.28.0",
     "taskiq-redis>=1.1.2",
 ]
+all = ["marmolada[api,database,tasks]"]
 
 [project.scripts]
 marmolada = "marmolada.core.cli:cli"
