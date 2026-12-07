@@ -663,6 +663,21 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+all = [
+    { name = "alembic" },
+    { name = "asyncpg" },
+    { name = "fastapi" },
+    { name = "fastapi-pagination", extra = ["asyncpg", "sqlalchemy"] },
+    { name = "greenlet" },
+    { name = "psycopg2" },
+    { name = "python-multipart" },
+    { name = "pyxdg" },
+    { name = "sqlalchemy"},
+    { name = "taskiq" },
+    { name = "taskiq-fastapi" },
+    { name = "taskiq-redis" },
+    { name = "uvicorn" },
+]
 api = [
     { name = "asyncpg" },
     { name = "fastapi" },
@@ -688,6 +703,7 @@ tasks = [
 dev = [
     { name = "coverage" },
     { name = "httpx" },
+    { name = "marmolada", extra = ["all"] },
     { name = "pillow" },
     { name = "psycopg" },
     { name = "pytest" },
@@ -711,6 +727,7 @@ requires-dist = [
     { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.95,<0.166" },
     { name = "fastapi-pagination", extras = ["asyncpg", "sqlalchemy"], marker = "extra == 'api'", specifier = ">=0.13.0,!=0.15.11,<0.16.5" },
     { name = "greenlet", marker = "extra == 'api'", specifier = ">=3.0.0rc0,<4.0.0" },
+    { name = "marmolada", extras = ["api", "database", "tasks"], marker = "extra == 'all'" },
     { name = "psycopg2", marker = "extra == 'api'", specifier = ">=2.9.6,<3.0.0" },
     { name = "pydantic", specifier = ">=2.5.3,<3.0.0" },
     { name = "pydantic-settings", specifier = ">=2.3.4,<3.0.0" },
@@ -724,12 +741,13 @@ requires-dist = [
     { name = "taskiq-redis", marker = "extra == 'tasks'", specifier = ">=1.1.2" },
     { name = "uvicorn", marker = "extra == 'api'", specifier = ">=0.16,<0.56" },
 ]
-provides-extras = ["api", "database", "tasks"]
+provides-extras = ["api", "database", "tasks", "all"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", specifier = ">=7.4.1,<8.0.0" },
     { name = "httpx", specifier = ">=0.21.0,<0.29.1" },
+    { name = "marmolada", extras = ["all"] },
     { name = "pillow", specifier = ">=10.4.0,<13.0.1" },
     { name = "psycopg", specifier = ">=3.1.9,<4.0.0" },
     { name = "pytest", specifier = ">=5.2.0,<9.2.1" },
