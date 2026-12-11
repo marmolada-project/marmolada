@@ -40,7 +40,7 @@ dev = [
 [project.optional-dependencies]
 api = [
     "fastapi<0.166,>=0.95",
-    "uvicorn<0.56,>=0.16",
+    "uvicorn<0.57,>=0.16",
     "python-multipart<0.0.35,>=0.0.6",
     "SQLAlchemy[asyncio,postgresql-asyncpg]<3.0.0,>=2.1.0",
     "greenlet<4.0.0,>=3.0.0rc",
